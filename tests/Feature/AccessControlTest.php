@@ -42,12 +42,11 @@ class AccessControlTest extends TestCase
         File::put($siteAbs, 'jpegdata');
 
         try {
-            // Stranger NO puede ver la foto de la persona privada. El Handler
-            // convierte el abort(403) en un redirect (302) con flash de error
-            // para peticiones web: lo importante es que NO recibe el archivo.
+            // Stranger NO puede ver la foto de la persona privada. Para
+            // storage/* el Handler responde el codigo real (un redirect aqui
+            // apuntaria a la misma URL y crearia un bucle infinito).
             $denied = $this->actingAs($stranger)->get('/storage/' . $rel);
-            $denied->assertStatus(302)->assertSessionHas('error');
-            $this->assertNotEquals(200, $denied->getStatusCode());
+            $denied->assertStatus(403);
             // Owner (creador) SÍ puede
             $this->actingAs($owner)->get('/storage/' . $rel)->assertStatus(200);
             // Contenido de sitio (no ligado a persona): accesible a autenticados

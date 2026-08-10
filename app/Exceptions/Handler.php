@@ -36,6 +36,14 @@ class Handler extends ExceptionHandler
                 return null;
             }
 
+            // Archivos (fotos/documentos): responder el codigo real. Un
+            // redirect()->back() aqui apunta a la propia URL del archivo
+            // (es la "previous URL" de la sesion) y crea un bucle infinito
+            // de redirects en cada imagen faltante o sin permiso.
+            if ($request->is('storage/*')) {
+                return null;
+            }
+
             $statusCode = $e->getStatusCode();
             $message = $e->getMessage();
 
