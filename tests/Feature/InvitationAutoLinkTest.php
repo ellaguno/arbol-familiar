@@ -127,6 +127,41 @@ class InvitationAutoLinkTest extends TestCase
         $this->assertSoftDeleted('persons', ['id' => $dummy->id]);
     }
 
+    public function test_resend_invitation_relinks_existing_user_with_dummy_person(): void
+    {
+        // Escenario real: se invito a la persona, ella se registro por su
+        // cuenta (dummy) ANTES del fix, y el invitador pulsa "Reenviar
+        // invitacion" en la edicion de la persona
+        [$inviter, $invitedPerson, $invitation] = $this->makeInvitedPerson('invitada@example.com');
+
+        $user = User::factory()->create(['email' => 'invitada@example.com']);
+        $dummy = Person::factory()->create([
+            'user_id' => $user->id,
+            'created_by' => $user->id,
+        ]);
+        $user->update(['person_id' => $dummy->id]);
+
+        $response = $this->actingAs($inviter)
+            ->post(route('persons.send-invitation', $invitedPerson), [], [
+                'X-Requested-With' => 'XMLHttpRequest',
+                'Accept' => 'application/json',
+            ]);
+
+        $response->assertOk()->assertJson(['success' => true]);
+
+        $this->assertSame($invitedPerson->id, $user->fresh()->person_id);
+        $this->assertSame($user->id, $invitedPerson->fresh()->user_id);
+        $this->assertSame('pending', $invitedPerson->fresh()->consent_status);
+        $this->assertSame('accepted', $invitation->fresh()->status);
+        $this->assertSoftDeleted('persons', ['id' => $dummy->id]);
+        // Mensaje interno de consentimiento con accion requerida
+        $this->assertDatabaseHas('messages', [
+            'recipient_id' => $user->id,
+            'type' => 'consent_request',
+            'action_status' => 'pending',
+        ]);
+    }
+
     public function test_register_warns_about_pending_invitation(): void
     {
         $this->withoutVite();

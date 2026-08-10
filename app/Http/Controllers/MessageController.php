@@ -453,7 +453,6 @@ class MessageController extends Controller
                 break;
 
             case 'consent_request':
-            case 'consent_invitation':
                 $this->handleConsentAccepted($message);
                 break;
 

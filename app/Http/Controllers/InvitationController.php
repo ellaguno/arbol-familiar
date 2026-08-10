@@ -36,21 +36,9 @@ class InvitationController extends Controller
             ];
         }
 
-        // Verificar si ya existe una invitación pendiente
-        $existingInvitation = Invitation::where('person_id', $person->id)
-            ->where('email', $person->email)
-            ->pending()
-            ->first();
-
-        if ($existingInvitation) {
-            return [
-                'success' => false,
-                'message' => __('Ya existe una invitacion pendiente para este correo.'),
-                'invitation' => $existingInvitation,
-            ];
-        }
-
-        // Verificar si el email ya está registrado como usuario
+        // Verificar si el email ya está registrado como usuario. Este check va
+        // ANTES que el de invitación pendiente: si el usuario ya existe hay que
+        // vincularlo (o re-vincularlo), no reenviar correos.
         $existingUser = User::where('email', $person->email)->first();
         if ($existingUser) {
             // Si el usuario existe y ya está vinculado a otra persona
@@ -84,11 +72,18 @@ class InvitationController extends Controller
                     'consent_status' => 'pending',
                 ]);
 
+                // Cerrar invitaciones pendientes: la cuenta ya quedo vinculada
+                Invitation::where('person_id', $person->id)
+                    ->where('email', $person->email)
+                    ->pending()
+                    ->get()
+                    ->each->accept();
+
                 // Enviar mensaje interno al usuario
                 \App\Models\Message::create([
                     'sender_id' => $user->id,
                     'recipient_id' => $existingUser->id,
-                    'type' => 'consent_invitation',
+                    'type' => 'consent_request',
                     'subject' => __('Solicitud de consentimiento de datos'),
                     'body' => __(':name ha registrado tu informacion en el arbol genealogico y solicita tu consentimiento para mantener tus datos.', [
                         'name' => $user->person?->full_name ?? $user->email,
@@ -99,12 +94,31 @@ class InvitationController extends Controller
                     'created_at' => now(),
                 ]);
 
+                ActivityLog::log('consent_invitation_accepted', $existingUser, $person, [
+                    'auto_linked' => true,
+                    'via' => 'existing_user_relink',
+                ]);
+
                 return [
                     'success' => true,
-                    'message' => __('El usuario ya existe. Se le envio una solicitud de consentimiento.'),
+                    'message' => __('Ese correo ya tiene cuenta en el sitio: se vinculo la cuenta con este perfil y se le envio una solicitud de consentimiento.'),
                     'user_exists' => true,
                 ];
             }
+        }
+
+        // Verificar si ya existe una invitación pendiente
+        $existingInvitation = Invitation::where('person_id', $person->id)
+            ->where('email', $person->email)
+            ->pending()
+            ->first();
+
+        if ($existingInvitation) {
+            return [
+                'success' => false,
+                'message' => __('Ya existe una invitacion pendiente para este correo.'),
+                'invitation' => $existingInvitation,
+            ];
         }
 
         // Crear invitación
@@ -467,6 +481,18 @@ class InvitationController extends Controller
             return $isAjax
                 ? response()->json(['success' => false, 'message' => $msg])
                 : back()->with('error', $msg);
+        }
+
+        // Si el correo ya tiene cuenta, no reenviar email: vincular/re-vincular
+        // (sendConsentInvitation maneja ese caso y cierra la invitacion)
+        if ($person->email && !$person->user_id
+            && User::where('email', $person->email)->exists()) {
+            $result = $this->sendConsentInvitation($person);
+            return $isAjax
+                ? response()->json($result)
+                : ($result['success']
+                    ? back()->with('success', $result['message'])
+                    : back()->with('error', $result['message']));
         }
 
         // Buscar invitación existente

@@ -313,9 +313,12 @@ class PersonController extends Controller
 
         ActivityLog::log('person_updated', $user, $person);
 
-        // Enviar invitación si se agregó un nuevo email
+        // Enviar invitación si se agregó un nuevo email, o vincular si el
+        // correo ya tiene una cuenta registrada sin perfil real
         $invitationMessage = null;
-        if (!empty($validated['email']) && $validated['email'] !== $oldEmail && !$person->user_id) {
+        if (!empty($validated['email']) && !$person->user_id
+            && ($validated['email'] !== $oldEmail
+                || \App\Models\User::where('email', $validated['email'])->exists())) {
             $invitationController = new InvitationController();
             $invitationResult = $invitationController->sendConsentInvitation($person);
             if ($invitationResult['success']) {

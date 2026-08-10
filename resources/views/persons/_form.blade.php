@@ -290,6 +290,11 @@
                                 ->pending()
                                 ->first();
                         @endphp
+                        {{-- OJO: no usar <form> aqui — este bloque vive DENTRO
+                             del form principal de la persona y los forms
+                             anidados no existen en HTML: el navegador los
+                             descarta y el boton terminaba guardando la persona
+                             en vez de enviar la invitacion. Se usa fetch. --}}
                         @if($pendingInvitation)
                             <div class="mt-2 flex items-center gap-2">
                                 <span class="text-xs text-amber-600">
@@ -298,23 +303,50 @@
                                     </svg>
                                     {{ __('Invitacion pendiente') }} - {{ __('Enviada') }} {{ $pendingInvitation->sent_at?->diffForHumans() ?? __('hace poco') }}
                                 </span>
-                                <form action="{{ route('persons.send-invitation', $person) }}" method="POST" class="inline">
-                                    @csrf
-                                    <button type="submit" class="text-xs text-blue-600 hover:underline">
-                                        {{ __('Reenviar invitacion') }}
-                                    </button>
-                                </form>
+                                <button type="button" onclick="mfSendInvitation(this)"
+                                        data-url="{{ route('persons.send-invitation', $person) }}"
+                                        class="text-xs text-blue-600 hover:underline">
+                                    {{ __('Reenviar invitacion') }}
+                                </button>
                             </div>
                         @else
                             <div class="mt-2">
-                                <form action="{{ route('persons.send-invitation', $person) }}" method="POST" class="inline">
-                                    @csrf
-                                    <button type="submit" class="text-xs text-blue-600 hover:underline">
-                                        {{ __('Enviar invitacion') }}
-                                    </button>
-                                </form>
+                                <button type="button" onclick="mfSendInvitation(this)"
+                                        data-url="{{ route('persons.send-invitation', $person) }}"
+                                        class="text-xs text-blue-600 hover:underline">
+                                    {{ __('Enviar invitacion') }}
+                                </button>
                             </div>
                         @endif
+                        <script>
+                            function mfSendInvitation(btn) {
+                                btn.disabled = true;
+                                btn.textContent = '{{ __('Enviando...') }}';
+                                fetch(btn.dataset.url, {
+                                    method: 'POST',
+                                    headers: {
+                                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                                        'X-Requested-With': 'XMLHttpRequest',
+                                        'Accept': 'application/json',
+                                    },
+                                })
+                                .then(r => r.json())
+                                .then(d => {
+                                    window.alert(d.message);
+                                    if (d.success) {
+                                        window.location.reload();
+                                    } else {
+                                        btn.disabled = false;
+                                        btn.textContent = '{{ __('Reenviar invitacion') }}';
+                                    }
+                                })
+                                .catch(() => {
+                                    window.alert('{{ __('Error al enviar la invitacion') }}');
+                                    btn.disabled = false;
+                                    btn.textContent = '{{ __('Reenviar invitacion') }}';
+                                });
+                            }
+                        </script>
                     @endif
                 </div>
 
