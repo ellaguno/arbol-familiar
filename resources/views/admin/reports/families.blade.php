@@ -148,7 +148,7 @@
                     <h2 class="text-lg font-semibold">{{ __('Estado de las familias') }}</h2>
                 </div>
                 <div class="card-body">
-                    <div class="grid grid-cols-2 gap-4">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div class="text-center p-4 bg-blue-50 dark:bg-blue-900/20 rounded-lg">
                             <div class="text-2xl font-bold text-blue-700 dark:text-blue-300">{{ $familyStatus['complete'] ?? 0 }}</div>
                             <div class="text-sm text-blue-600 dark:text-blue-400">{{ __('Completas') }}</div>

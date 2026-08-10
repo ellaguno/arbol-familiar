@@ -17,7 +17,7 @@
 
         <!-- Tabs -->
         <div class="border-b border-theme mb-6">
-            <nav class="-mb-px flex space-x-8">
+            <nav class="-mb-px flex space-x-4 sm:space-x-8 overflow-x-auto whitespace-nowrap">
                 <a href="{{ route('messages.inbox') }}"
                    class="border-b-2 border-transparent text-theme-muted hover:text-theme-secondary hover:border-theme py-4 px-1 text-sm font-medium">
                     {{ __('Recibidos') }}

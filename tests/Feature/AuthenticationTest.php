@@ -256,8 +256,13 @@ class AuthenticationTest extends TestCase
         $response->assertSessionHasErrors('privacy_accepted');
     }
 
-    public function test_register_requires_ancestor_when_heritage(): void
+    public function test_register_requires_heritage_flag_when_feature_enabled(): void
     {
+        // El registro solo valida herencia cuando la funcion esta activada en
+        // los ajustes del sitio (los campos ancestor_* de la version anterior
+        // ya no existen en el formulario)
+        \App\Models\SiteSetting::set('heritage', 'heritage_enabled', '1');
+
         $response = $this->post('/register', [
             'email' => 'new@example.com',
             'email_confirmation' => 'new@example.com',
@@ -266,12 +271,11 @@ class AuthenticationTest extends TestCase
             'first_name' => 'Test',
             'patronymic' => 'User',
             'gender' => 'M',
-            'has_ethnic_heritage' => 1,
             'privacy_accepted' => true,
-            // Missing ancestor fields
+            // Missing has_ethnic_heritage
         ]);
 
-        $response->assertSessionHasErrors(['ancestor_first_name', 'ancestor_patronymic', 'heritage_region']);
+        $response->assertSessionHasErrors(['has_ethnic_heritage']);
     }
 
     // --- Protected routes ---

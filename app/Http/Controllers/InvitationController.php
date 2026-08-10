@@ -55,10 +55,25 @@ class InvitationController extends Controller
         if ($existingUser) {
             // Si el usuario existe y ya está vinculado a otra persona
             if ($existingUser->person_id && $existingUser->person_id !== $person->id) {
-                return [
-                    'success' => false,
-                    'message' => __('Este correo ya esta registrado y vinculado a otro perfil.'),
-                ];
+                // Si su persona actual es "dummy" (se registro por su cuenta y
+                // no tiene lazos familiares), re-vincular con la persona del
+                // arbol en vez de rechazar la invitacion
+                $currentPerson = $existingUser->person;
+                $currentIsDummy = $currentPerson
+                    && !$currentPerson->familiesAsChild()->exists()
+                    && !$currentPerson->familiesAsSpouse()->exists();
+
+                if (!$currentIsDummy) {
+                    return [
+                        'success' => false,
+                        'message' => __('Este correo ya esta registrado y vinculado a otro perfil.'),
+                    ];
+                }
+
+                $currentPerson->update(['user_id' => null]);
+                $currentPerson->delete();
+                $existingUser->update(['person_id' => null]);
+                $existingUser->refresh();
             }
 
             // Si el usuario existe pero no está vinculado, vincular directamente
@@ -195,10 +210,12 @@ class InvitationController extends Controller
         $existingUser = User::where('email', $invitation->email)->first();
 
         if ($existingUser) {
-            // Redirigir a login con mensaje
+            // Guardar el token de forma persistente (no flash: debe sobrevivir
+            // hasta que el login lo consuma) y redirigir a login
+            session(['pending_invitation' => $token]);
+
             return redirect()->route('login')
-                ->with('info', __('Ya tienes una cuenta. Inicia sesion para aceptar la invitacion.'))
-                ->with('pending_invitation', $token);
+                ->with('info', __('Ya tienes una cuenta. Inicia sesion para aceptar la invitacion.'));
         }
 
         // Validar datos de registro

@@ -28,12 +28,8 @@ class TreeController extends Controller
             return redirect()->route('tree.view', $user->person_id);
         }
 
-        // Si no, mostrar selector de persona raiz
-        // Incluye: creadas por el usuario y nivel community/public
-        $persons = Person::where(function ($q) use ($user) {
-            $q->where('created_by', $user->id)
-              ->orWhereIn('privacy_level', ['community', 'selected_users']);
-        })->orderBy('first_name')->get();
+        // Si no, mostrar selector de persona raiz (privacidad centralizada)
+        $persons = Person::visibleTo($user)->orderBy('first_name')->get();
 
         return view('tree.index', compact('persons'));
     }
@@ -68,8 +64,12 @@ class TreeController extends Controller
     {
         $this->authorizeView($person);
 
-        $generations = $request->get('generations', 3);
-        $direction = $request->get('direction', 'both'); // ancestors, descendants, both
+        // Acotar entradas: llegan a la clave de cache y a recorridos recursivos
+        $generations = min(max((int) $request->get('generations', 3), 1), 6);
+        $direction = $request->get('direction', 'both');
+        if (!in_array($direction, ['ancestors', 'descendants', 'both'], true)) {
+            $direction = 'both';
+        }
 
         $cacheKey = "tree_data_{$person->id}_{$generations}_{$direction}";
 
@@ -102,7 +102,7 @@ class TreeController extends Controller
     {
         $this->authorizeView($person);
 
-        $generations = $request->get('generations', 4);
+        $generations = min(max((int) $request->get('generations', 4), 1), 8);
 
         $cacheKey = "tree_fan_{$person->id}_{$generations}";
 

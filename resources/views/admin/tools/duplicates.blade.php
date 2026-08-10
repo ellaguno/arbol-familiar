@@ -60,7 +60,7 @@
         <!-- Resumen -->
         <div class="card mb-6">
             <div class="card-body">
-                <div class="grid grid-cols-3 gap-4 text-center">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-center">
                     <div>
                         <p class="text-2xl font-bold text-theme">{{ number_format($totalPersons) }}</p>
                         <p class="text-sm text-theme-muted">{{ __('Total personas') }}</p>

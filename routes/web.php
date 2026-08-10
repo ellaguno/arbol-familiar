@@ -58,17 +58,20 @@ Route::get('/storage/{path}', function ($path) {
     }
 
     // Control de acceso por privacidad: si el archivo pertenece a un media o a
-    // la foto de una persona, respetar su nivel de privacidad. Los archivos que
-    // no corresponden a ningun recurso (contenido de sitio: hero, banners,
-    // imagenes de contenido) siguen accesibles para cualquier usuario autenticado.
+    // la foto de una persona, respetar su nivel de privacidad (requiere sesion).
+    // Los archivos que no corresponden a ningun recurso (contenido de sitio:
+    // hero, banners, imagenes de contenido) son publicos, para que la portada
+    // funcione sin sesion. Esta ruta solo protege de verdad si el docroot NO
+    // tiene symlink/carpeta "storage": si existe, Apache sirve el archivo
+    // directamente y este control nunca corre.
     $user = auth()->user();
     $media = \App\Models\Media::where('file_path', $path)->first();
     if ($media) {
-        abort_unless($media->canBeViewedBy($user), 403);
+        abort_unless($user && $media->canBeViewedBy($user), $user ? 403 : 404);
     } else {
         $person = \App\Models\Person::where('photo_path', $path)->first();
         if ($person) {
-            abort_unless($person->canBeViewedBy($user), 403);
+            abort_unless($user && $person->canBeViewedBy($user), $user ? 403 : 404);
         }
     }
 
@@ -78,7 +81,7 @@ Route::get('/storage/{path}', function ($path) {
         'Content-Type' => $mimeType,
         'Cache-Control' => 'public, max-age=31536000',
     ]);
-})->where('path', '.*')->middleware('auth')->name('storage.serve');
+})->where('path', '.*')->name('storage.serve');
 
 // ============================================================================
 // RUTAS PUBLICAS
@@ -114,7 +117,7 @@ Route::get('/data-deletion', function () {
 // INVITACIONES DE CONSENTIMIENTO (PUBLICAS)
 // ============================================================================
 
-Route::prefix('invitation')->name('invitation.')->group(function () {
+Route::prefix('invitation')->name('invitation.')->middleware('throttle:20,1')->group(function () {
     Route::get('/{token}', [InvitationController::class, 'show'])->name('show');
     Route::post('/{token}/accept', [InvitationController::class, 'accept'])->name('accept');
     Route::post('/{token}/decline', [InvitationController::class, 'decline'])->name('decline');
@@ -226,7 +229,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('/', [PersonController::class, 'store'])->name('store');
 
         // Búsqueda de personas para relaciones (AJAX) - DEBE IR ANTES de rutas con {person}
-        Route::get('/search-for-relationship', [PersonController::class, 'searchForRelationship'])->name('search-for-relationship');
+        Route::get('/search-for-relationship', [PersonController::class, 'searchForRelationship'])->name('search-for-relationship')->middleware('throttle:30,1');
 
         Route::get('/{person}', [PersonController::class, 'show'])->name('show');
         Route::get('/{person}/edit', [PersonController::class, 'edit'])->name('edit');

@@ -28,7 +28,7 @@
              x-transition:leave="transition ease-in duration-200"
              x-transition:leave-start="opacity-100 translate-y-0"
              x-transition:leave-end="opacity-0 translate-y-2"
-             class="fixed bottom-4 right-4 z-40 w-80 max-h-96 bg-white dark:bg-gray-800 rounded-xl shadow-2xl border border-gray-200 dark:border-gray-700 overflow-hidden"
+             class="fixed bottom-4 right-4 z-40 w-[calc(100vw-2rem)] max-w-[20rem] sm:w-80 max-h-96 bg-white dark:bg-gray-800 rounded-xl shadow-2xl border border-gray-200 dark:border-gray-700 overflow-hidden"
              @click.outside="showPopup = false">
             {{-- Header del popup --}}
             <div class="flex items-center justify-between px-4 py-3 bg-mf-primary text-white">

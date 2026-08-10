@@ -124,7 +124,7 @@
                     <h2 class="text-lg font-semibold">{{ __('Nacimientos por mes') }}</h2>
                 </div>
                 <div class="card-body">
-                    <div class="grid grid-cols-4 gap-2">
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-2">
                         @php
                             $months = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
                             $maxMonth = max($birthsByMonth);

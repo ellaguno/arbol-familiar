@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Invitation;
 use App\Models\Message;
 use App\Models\MessageRecipient;
 use App\Models\Person;
@@ -113,7 +114,8 @@ class MessageController extends Controller
             ->get();
 
         // Lista de personas para relacionar (limitado y solo campos necesarios)
-        $persons = Person::select(['id', 'first_name', 'patronymic'])
+        $persons = Person::visibleTo(Auth::user())
+            ->select(['id', 'first_name', 'patronymic'])
             ->orderBy('patronymic')
             ->orderBy('first_name')
             ->limit(500)
@@ -298,7 +300,8 @@ class MessageController extends Controller
         $canBroadcastFamily = false;
         $users = collect();
 
-        $persons = Person::select(['id', 'first_name', 'patronymic'])
+        $persons = Person::visibleTo(Auth::user())
+            ->select(['id', 'first_name', 'patronymic'])
             ->orderBy('patronymic')
             ->orderBy('first_name')
             ->limit(500)
@@ -450,6 +453,7 @@ class MessageController extends Controller
                 break;
 
             case 'consent_request':
+            case 'consent_invitation':
                 $this->handleConsentAccepted($message);
                 break;
 
@@ -514,7 +518,16 @@ class MessageController extends Controller
         if ($message->related_person_id) {
             $person = $message->relatedPerson;
             if ($person && $person->user_id === Auth::id()) {
-                // El usuario tiene control sobre esta persona
+                $person->update([
+                    'consent_status' => 'approved',
+                    'consent_responded_at' => now(),
+                ]);
+
+                Invitation::where('person_id', $person->id)
+                    ->where('email', Auth::user()->email)
+                    ->pending()
+                    ->get()
+                    ->each->accept();
             }
         }
     }

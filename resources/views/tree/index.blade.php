@@ -34,7 +34,7 @@
                         </div>
                     </form>
 
-                    <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-4 max-h-96 overflow-y-auto" id="persons-list">
+                    <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-4 max-h-72 sm:max-h-96 overflow-y-auto" id="persons-list">
                         @foreach($persons as $person)
                             <a href="{{ route('tree.view', $person) }}"
                                class="person-card flex items-center gap-3 p-3 rounded-lg border hover:border-mf-primary hover:bg-mf-light transition-colors"

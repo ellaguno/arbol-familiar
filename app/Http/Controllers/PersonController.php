@@ -456,29 +456,11 @@ class PersonController extends Controller
 
         $user = auth()->user();
 
-        // Obtener IDs de familia si el usuario tiene persona asociada
-        $familyIds = [];
-        if ($user->person_id && $user->person) {
-            $familyIds = $user->person->extendedFamilyIds;
-        }
-
-        // Obtener personas disponibles para agregar relacion
-        // Incluye: creadas por el usuario, nivel community/public, y familia del usuario
-        $availablePersons = Person::where('id', '!=', $person->id)
-            ->where(function ($q) use ($user, $familyIds) {
-                $q->where('created_by', $user->id)
-                  ->orWhereIn('privacy_level', ['community', 'selected_users']);
-
-                // Agregar personas de la familia del usuario
-                if (!empty($familyIds)) {
-                    $q->orWhereIn('id', $familyIds);
-                }
-
-                // Agregar personas del mismo árbol (mismo creador)
-                if ($user->person_id && $user->person) {
-                    $q->orWhere('created_by', $user->person->created_by);
-                }
-            })
+        // Obtener personas disponibles para agregar relacion, respetando la
+        // privacidad centralizada (antes un filtro artesanal exponia todas las
+        // personas del mismo creador sin importar su privacy_level)
+        $availablePersons = Person::visibleTo($user)
+            ->where('id', '!=', $person->id)
             ->orderBy('first_name')
             ->get();
 
@@ -1510,8 +1492,10 @@ class PersonController extends Controller
 
         $user = auth()->user();
 
-        // Buscar personas que coincidan
-        $persons = Person::where(function ($q) use ($query) {
+        // Buscar personas que coincidan (solo las visibles para el usuario:
+        // sin visibleTo este endpoint permite enumerar toda la base)
+        $persons = Person::visibleTo($user)
+            ->where(function ($q) use ($query) {
                 $q->where('first_name', 'like', "%{$query}%")
                   ->orWhere('patronymic', 'like', "%{$query}%")
                   ->orWhere('matronymic', 'like', "%{$query}%")

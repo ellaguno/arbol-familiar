@@ -34,7 +34,7 @@
                     <h2 class="text-lg font-semibold">{{ __('Tipo de archivo') }}</h2>
                 </div>
                 <div class="card-body">
-                    <div class="grid grid-cols-3 gap-4">
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                         <label class="cursor-pointer">
                             <input type="radio" name="type" value="image" class="sr-only peer" x-model="type">
                             <div class="p-4 border-2 rounded-lg text-center peer-checked:border-mf-primary peer-checked:bg-mf-light transition-colors">

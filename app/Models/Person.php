@@ -76,6 +76,15 @@ class Person extends Model
         'updated_by',
     ];
 
+    /**
+     * Datos de contacto fuera de cualquier serializacion JSON (respuestas
+     * AJAX del arbol, APIs). Las vistas Blade siguen accediendolos directo.
+     */
+    protected $hidden = [
+        'email',
+        'phone',
+    ];
+
     protected $casts = [
         'birth_date' => 'date',
         'birth_year' => 'integer',

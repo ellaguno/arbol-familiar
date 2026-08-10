@@ -5,15 +5,15 @@
 @endphp
 
 <!-- Footer -->
-<footer class="py-8" style="background-color: var(--mf-footer-bg);">
+<footer class="py-4 md:py-8" style="background-color: var(--mf-footer-bg);">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="grid md:grid-cols-3 gap-8 items-start">
+        <div class="grid md:grid-cols-3 gap-4 md:gap-8 items-start">
             <!-- Columna 1 -->
             <div>
                 @if($col1)
                     {!! $col1 !!}
                 @else
-                    <img src="{{ asset('images/logo.png') }}" alt="{{ config('app.name') }}" class="h-20 object-contain"
+                    <img src="{{ asset('images/logo.png') }}" alt="{{ config('app.name') }}" class="h-12 md:h-20 object-contain"
                          onerror="this.outerHTML='<span class=&quot;text-2xl font-bold&quot; style=&quot;color: var(--mf-primary, #3b82f6);&quot;>{{ config('app.name') }}</span>'">
                 @endif
             </div>

@@ -403,9 +403,12 @@
         }
     }
 
-    /* Header responsive - Hamburger hidden en pantallas grandes (>= 1024px) */
+    /* Header responsive - Hamburger hidden en pantallas grandes (>= 1024px).
+       Debe ser flex (no block) para que tema + idioma + hamburguesa queden
+       en una sola linea */
     .mobile-hamburger {
-        display: block !important;
+        display: flex !important;
+        align-items: center;
     }
 
     @media (min-width: 1024px) {

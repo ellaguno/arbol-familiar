@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
 use App\Models\Person;
 use App\Models\User;
+use App\Services\InvitationLinkService;
 use App\Services\RecaptchaService;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\Request;
@@ -152,8 +153,17 @@ class RegisterController extends Controller
                 ]);
             }
 
+            $successMessage = 'Cuenta creada exitosamente. Revisa tu correo para verificar tu cuenta.';
+
+            // Si el correo tiene una invitacion pendiente del arbol, avisar que
+            // la vinculacion ocurrira al verificar el correo (la hace
+            // InvitationLinkService desde VerificationController)
+            if (app(InvitationLinkService::class)->hasPendingInvitationFor($user->email)) {
+                $successMessage .= ' ' . __('Detectamos una invitacion pendiente para este correo: al verificarlo, tu cuenta se vinculara automaticamente con tu perfil en el arbol familiar.');
+            }
+
             return redirect()->route('verification.notice')
-                ->with('success', 'Cuenta creada exitosamente. Revisa tu correo para verificar tu cuenta.');
+                ->with('success', $successMessage);
 
         } catch (\Exception $e) {
             DB::rollBack();

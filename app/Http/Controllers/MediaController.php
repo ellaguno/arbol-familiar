@@ -93,6 +93,13 @@ class MediaController extends Controller
 
         $user = auth()->user();
 
+        // El usuario debe poder editar la persona a la que adjunta el archivo
+        // (validar solo exists:persons,id permitia adjuntar media a cualquier
+        // perfil) y el evento debe pertenecer a esa persona
+        if ($error = $this->validateMediaTarget($validated, $user)) {
+            return back()->withErrors($error)->withInput();
+        }
+
         // Validar tipo de archivo
         if (in_array($validated['type'], ['image', 'document']) && $request->hasFile('file')) {
             $file = $request->file('file');
@@ -219,6 +226,10 @@ class MediaController extends Controller
             'event_id' => ['nullable', 'exists:events,id'],
             'is_primary' => ['boolean'],
         ]);
+
+        if ($error = $this->validateMediaTarget($validated, auth()->user())) {
+            return back()->withErrors($error)->withInput();
+        }
 
         $media->update([
             'mediable_type' => $validated['person_id'] ? Person::class : null,
@@ -352,5 +363,38 @@ class MediaController extends Controller
         if (!$person->canBeViewedBy($user)) {
             abort(403, 'No tienes permiso para ver esta galeria.');
         }
+    }
+
+    /**
+     * Valida que el usuario pueda adjuntar media a la persona indicada y que
+     * el evento pertenezca a esa persona. Devuelve el arreglo de errores para
+     * withErrors(), o null si todo es valido.
+     */
+    protected function validateMediaTarget(array $validated, $user): ?array
+    {
+        if (empty($validated['person_id'])) {
+            if (!empty($validated['event_id'])) {
+                return ['event_id' => __('El evento debe estar asociado a una persona.')];
+            }
+            return null;
+        }
+
+        $person = Person::find($validated['person_id']);
+
+        if (!$person || ($person->created_by !== $user->id && !$person->canBeEditedBy($user->id))) {
+            return ['person_id' => __('No tienes permiso para adjuntar archivos a esta persona.')];
+        }
+
+        if (!empty($validated['event_id'])) {
+            $eventBelongs = Event::where('id', $validated['event_id'])
+                ->where('person_id', $person->id)
+                ->exists();
+
+            if (!$eventBelongs) {
+                return ['event_id' => __('El evento no pertenece a esta persona.')];
+            }
+        }
+
+        return null;
     }
 }

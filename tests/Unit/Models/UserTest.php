@@ -32,12 +32,12 @@ class UserTest extends TestCase
     {
         $user = User::factory()->create([
             'email' => 'test@example.com',
-            'language' => 'hr',
+            'language' => 'en',
             'privacy_level' => 'extended_family',
         ]);
 
         $this->assertEquals('test@example.com', $user->email);
-        $this->assertEquals('hr', $user->language);
+        $this->assertEquals('en', $user->language);
         $this->assertEquals('extended_family', $user->privacy_level);
     }
 

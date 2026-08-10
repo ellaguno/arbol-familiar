@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
+use App\Services\InvitationLinkService;
 use Illuminate\Auth\Events\Verified;
 use Illuminate\Foundation\Auth\EmailVerificationRequest;
 use Illuminate\Http\Request;
@@ -34,15 +35,25 @@ class VerificationController extends Controller
             event(new Verified($request->user()));
         }
 
+        $message = 'Tu correo electronico ha sido verificado.';
+
+        // Si el usuario fue invitado desde el arbol y se registro por su
+        // cuenta, vincularlo ahora (email ya probado) con su perfil invitado
+        $linkedPerson = app(InvitationLinkService::class)
+            ->linkPendingInvitation($request->user()->fresh());
+        if ($linkedPerson) {
+            $message .= ' ' . __('Ademas, tu cuenta fue vinculada al perfil que tu familia creo para ti en el arbol.');
+        }
+
         // Un usuario recien verificado que no ha completado su primer login
         // debe ir a la pagina de bienvenida, no al dashboard
         if (!$request->user()->first_login_completed) {
             return redirect()->route('welcome.first')
-                ->with('success', 'Tu correo electronico ha sido verificado.');
+                ->with('success', $message);
         }
 
         return redirect($this->safeIntendedUrl())
-            ->with('success', 'Tu correo electronico ha sido verificado.');
+            ->with('success', $message);
     }
 
     /**
@@ -86,13 +97,21 @@ class VerificationController extends Controller
         ActivityLog::log('email_verified', $user);
         event(new Verified($user));
 
+        $message = 'Tu correo electronico ha sido verificado.';
+
+        $linkedPerson = app(InvitationLinkService::class)
+            ->linkPendingInvitation($user->fresh());
+        if ($linkedPerson) {
+            $message .= ' ' . __('Ademas, tu cuenta fue vinculada al perfil que tu familia creo para ti en el arbol.');
+        }
+
         if (!$user->first_login_completed) {
             return redirect()->route('welcome.first')
-                ->with('success', 'Tu correo electronico ha sido verificado.');
+                ->with('success', $message);
         }
 
         return redirect()->route('dashboard')
-            ->with('success', 'Tu correo electronico ha sido verificado.');
+            ->with('success', $message);
     }
 
     /**

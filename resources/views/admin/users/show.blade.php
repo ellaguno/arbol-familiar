@@ -80,7 +80,7 @@
                         <h2 class="text-lg font-semibold">{{ __('Actividad del usuario') }}</h2>
                     </div>
                     <div class="card-body">
-                        <div class="grid grid-cols-3 gap-4">
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                             <div class="text-center p-4 bg-theme-secondary rounded-lg">
                                 <div class="text-2xl font-bold text-theme">{{ $stats['persons_created'] }}</div>
                                 <div class="text-sm text-theme-muted">{{ __('Personas creadas') }}</div>

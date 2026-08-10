@@ -69,22 +69,8 @@ class FamilyController extends Controller
     {
         $user = auth()->user();
 
-        // Personas disponibles: creadas por el usuario, community, familia del usuario
-        $familyPersonIds = [];
-        if ($user->person_id && $user->person) {
-            $familyPersonIds = $user->person->extendedFamilyIds;
-        }
-
-        $persons = Person::where(function ($q) use ($user, $familyPersonIds) {
-            $q->where('created_by', $user->id)
-              ->orWhere('privacy_level', 'community');
-            if ($user->person_id) {
-                $q->orWhere('id', $user->person_id);
-            }
-            if (!empty($familyPersonIds)) {
-                $q->orWhereIn('id', $familyPersonIds);
-            }
-        })->orderBy('first_name')->get();
+        // Personas disponibles (privacidad centralizada en visibleTo)
+        $persons = Person::visibleTo($user)->orderBy('first_name')->get();
 
         return view('families.create', compact('persons'));
     }
@@ -215,21 +201,10 @@ class FamilyController extends Controller
             ->filter()
             ->toArray();
 
-        $familyPersonIds = [];
-        if ($user->person_id && $user->person) {
-            $familyPersonIds = $user->person->extendedFamilyIds;
-        }
-
-        $persons = Person::where(function ($q) use ($user, $familyPersonIds, $existingFamilyPersonIds) {
-            $q->where('created_by', $user->id)
-              ->orWhere('privacy_level', 'community');
-            if ($user->person_id) {
-                $q->orWhere('id', $user->person_id);
-            }
-            if (!empty($familyPersonIds)) {
-                $q->orWhereIn('id', $familyPersonIds);
-            }
-            // Siempre incluir los conyuges actuales de la familia
+        // Personas visibles + los conyuges actuales de la familia (privacidad
+        // centralizada en visibleTo)
+        $persons = Person::where(function ($q) use ($user, $existingFamilyPersonIds) {
+            $q->where(fn ($sub) => $sub->visibleTo($user));
             if (!empty($existingFamilyPersonIds)) {
                 $q->orWhereIn('id', $existingFamilyPersonIds);
             }

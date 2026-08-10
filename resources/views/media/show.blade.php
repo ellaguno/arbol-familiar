@@ -6,6 +6,7 @@
         .media-viewer-fullscreen {
             position: fixed;
             inset: 0;
+            height: 100dvh;
             z-index: 50;
             background: rgba(0, 0, 0, 0.95);
             display: flex;

@@ -130,17 +130,26 @@ class SocialAuthService
                 'first_login_completed' => false,
             ]);
 
-            // Create person record
-            $person = Person::create([
-                'first_name' => $firstName,
-                'patronymic' => $patronymic,
-                'privacy_level' => 'extended_family',
-                'is_living' => true,
-                'created_by' => $user->id,
-                'user_id' => $user->id,
-            ]);
+            // Si el email (verificado por el proveedor) tiene una invitacion
+            // pendiente del arbol, vincular con la Person invitada en vez de
+            // crear una nueva desconectada
+            $person = app(\App\Services\InvitationLinkService::class)
+                ->linkPendingInvitation($user);
 
-            $user->update(['person_id' => $person->id]);
+            if (!$person) {
+                // Create person record
+                $person = Person::create([
+                    'first_name' => $firstName,
+                    'patronymic' => $patronymic,
+                    'email' => $user->email,
+                    'privacy_level' => 'extended_family',
+                    'is_living' => true,
+                    'created_by' => $user->id,
+                    'user_id' => $user->id,
+                ]);
+
+                $user->update(['person_id' => $person->id]);
+            }
 
             // Link social account
             $this->linkAccountToUser($user, $provider, $socialiteUser);

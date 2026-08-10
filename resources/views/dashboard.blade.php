@@ -97,22 +97,22 @@
                 </div>
 
                 <!-- Estadisticas -->
-                <div class="grid grid-cols-3 gap-4">
+                <div class="grid grid-cols-3 gap-2 sm:gap-4">
                     <div class="card">
                         <div class="card-body text-center">
-                            <div class="text-3xl font-bold text-mf-primary">{{ $stats['persons_count'] }}</div>
+                            <div class="text-xl sm:text-3xl font-bold text-mf-primary">{{ $stats['persons_count'] }}</div>
                             <div class="text-sm text-theme-secondary">{{ __('Personas') }}</div>
                         </div>
                     </div>
                     <div class="card">
                         <div class="card-body text-center">
-                            <div class="text-3xl font-bold text-mf-primary">{{ $stats['families_count'] }}</div>
+                            <div class="text-xl sm:text-3xl font-bold text-mf-primary">{{ $stats['families_count'] }}</div>
                             <div class="text-sm text-theme-secondary">{{ __('Familias') }}</div>
                         </div>
                     </div>
                     <div class="card">
                         <div class="card-body text-center">
-                            <div class="text-3xl font-bold text-mf-primary">{{ $stats['media_count'] }}</div>
+                            <div class="text-xl sm:text-3xl font-bold text-mf-primary">{{ $stats['media_count'] }}</div>
                             <div class="text-sm text-theme-secondary">{{ __('Archivos') }}</div>
                         </div>
                     </div>

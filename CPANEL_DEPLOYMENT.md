@@ -1,10 +1,19 @@
 # Deployment en cPanel - Mi Familia
 
+> **Actualizado 2026-08**: este documento reemplaza instrucciones anteriores que
+> recomendaban scripts inseguros (`fix.php`, `run-migration.php`, `seed.php`,
+> `create-storage-link.php`) y un symlink de `storage` en el docroot. **Ambas
+> prácticas quedan prohibidas**: los scripts permitían ejecutar migraciones
+> desde el navegador, y el symlink hacía que Apache sirviera las fotos
+> directamente, saltándose el control de privacidad de la aplicación.
+> Para actualizaciones usa siempre el procedimiento de
+> `deploy-actualizacion/INSTRUCCIONES.md`.
+
 ## Estructura de Archivos
 
 ```
 /home/usuario/
-├── mi-familia/              ← Aplicación Laravel (FUERA de public_html)
+├── mi-familia/              ← Aplicación Laravel (FUERA del docroot)
 │   ├── app/
 │   ├── bootstrap/
 │   ├── config/
@@ -18,31 +27,46 @@
 │   ├── .env
 │   └── ...
 │
-└── public_html/             ← Directorio público del sitio
+└── midominio.com/           ← Docroot del sitio (puede no llamarse public_html)
     ├── build/
     ├── css/
     ├── images/
-    ├── storage -> ../mi-familia/storage/app/public  ← Symlink
     ├── .htaccess
     ├── index.php
-    └── ...
+    └── ...                  ← SIN symlink "storage" (ver nota de privacidad)
 ```
+
+### Nota de privacidad sobre `storage`
+
+Las fotos y documentos se sirven a través de la ruta Laravel `/storage/{path}`
+(`routes/web.php`, ruta `storage.serve`), que verifica el nivel de privacidad
+de cada archivo antes de entregarlo. Esto **solo funciona si el docroot NO
+contiene un symlink o carpeta llamada `storage`**: si existe, Apache sirve el
+archivo físico directamente y el control de privacidad nunca se ejecuta.
+
+**Si tu instalación tiene ese symlink, elimínalo** (Administrador de Archivos →
+docroot → borrar `storage`). Las imágenes seguirán funcionando vía la ruta
+protegida, con la misma URL.
 
 ## Paso 1: Subir los Archivos
 
 ### 1.1 Subir mi-familia-app.zip
 1. En cPanel, ve al **Administrador de Archivos**
-2. Navega a `/home/tu_usuario/` (directorio home, NO public_html)
+2. Navega a `/home/tu_usuario/` (directorio home, NO el docroot)
 3. Sube `mi-familia-app.zip`
 4. Extrae el zip (clic derecho → Extract)
 5. Debería crear la carpeta `mi-familia/`
 
 ### 1.2 Subir mi-familia-public.zip
-1. Navega a `/home/tu_usuario/public_html/`
-2. **IMPORTANTE**: Si es un dominio adicional, navega a la carpeta del dominio
-3. Sube `mi-familia-public.zip`
-4. Extrae el zip
-5. Los archivos deben quedar directamente en public_html (no en subcarpeta)
+1. Navega al docroot del dominio
+2. Sube `mi-familia-public.zip`
+3. Extrae el zip
+4. Los archivos deben quedar directamente en el docroot (no en subcarpeta)
+
+### 1.3 Assets de Vite en dos rutas
+El manifest de Vite se busca tanto en `docroot/build/` como en
+`mi-familia/public/build/`. Al actualizar assets, copia la carpeta `build/`
+en **ambas** ubicaciones (ver `deploy-actualizacion/INSTRUCCIONES.md`).
 
 ## Paso 2: Configurar Base de Datos
 
@@ -61,7 +85,7 @@
 ```env
 APP_NAME="Mi Familia"
 APP_ENV=production
-APP_KEY=
+APP_KEY=            # genera uno localmente con: php artisan key:generate --show
 APP_DEBUG=false
 APP_URL=https://tu-dominio.com
 
@@ -82,70 +106,48 @@ MAIL_FROM_ADDRESS=noreply@tu-dominio.com
 MAIL_FROM_NAME="${APP_NAME}"
 ```
 
-## Paso 3: Crear Symlink de Storage
+El `APP_KEY` se genera **en tu máquina local** con
+`php artisan key:generate --show` y se pega en el `.env` de producción.
+No uses scripts web para generarlo.
 
-### Opción A: Usando el script (recomendado)
-1. Visita: `https://tu-dominio.com/create-storage-link.php`
-2. Debería mostrar "Storage link created successfully"
-3. **Elimina el archivo** `create-storage-link.php` después de usarlo
+## Paso 3: Esquema de Base de Datos
 
-### Opción B: Manualmente en cPanel Terminal
-```bash
-cd /home/tu_usuario/public_html
-ln -s ../mi-familia/storage/app/public storage
-```
+Sin SSH no se puede ejecutar `php artisan migrate`, así que el esquema se
+carga por **phpMyAdmin**:
 
-### Opción C: Manualmente en Administrador de Archivos
-1. En public_html, crea un nuevo archivo llamado `storage`
-2. No funcionará directamente - usa Opción A o B
+1. Genera localmente el SQL (o usa `database/schema.sql`, que se regenera con
+   mysqldump en cada release)
+2. En phpMyAdmin, selecciona la base de datos y ejecuta el SQL
+3. Para actualizaciones, usa el `migracion.sql` incluido en cada paquete de
+   `deploy-actualizacion/` (marca las migraciones como aplicadas en la tabla
+   `migrations` para que no haya deriva)
 
-## Paso 4: Ejecutar Migraciones y Seeder
+Crea el usuario administrador insertándolo por SQL o registrándote y
+promoviendo el usuario por phpMyAdmin (`users.is_admin = 1`). No dejes
+usuarios/contraseñas por defecto.
 
-### 4.1 Generar APP_KEY
-Visita: `https://tu-dominio.com/fix.php`
-- Esto genera el APP_KEY y configura permisos
+## Paso 4: Configurar Permisos
 
-### 4.2 Ejecutar Migraciones
-Visita: `https://tu-dominio.com/run-migration.php`
-- Esto crea todas las tablas en la base de datos
+En el Administrador de Archivos (o Terminal si está disponible):
+- `mi-familia/storage` y `mi-familia/bootstrap/cache`: 755 recursivo
+- `mi-familia/.env`: 600
 
-### 4.3 Ejecutar Seeder (crear admin)
-Visita: `https://tu-dominio.com/seed.php`
-- Esto crea el usuario administrador y configuraciones
+## Paso 5: Bloque de seguridad en .htaccess
 
-**Usuario administrador creado:**
-- Email: `admin@mi-familia.org`
-- Password: `MiFamilia2025!`
-- **¡Cambia la contraseña inmediatamente!**
+Verifica que el `.htaccess` del docroot incluya el bloque de seguridad
+(ver `deploy-actualizacion/htaccess-bloque-seguridad.txt`), que bloquea el
+acceso a archivos sensibles.
 
-## Paso 5: Limpieza de Seguridad
-
-**MUY IMPORTANTE**: Elimina estos archivos después del deployment:
-- `public_html/fix.php`
-- `public_html/run-migration.php`
-- `public_html/seed.php`
-- `public_html/create-storage-link.php`
-
-## Paso 6: Configurar Permisos
-
-En cPanel Terminal o SSH:
-```bash
-cd /home/tu_usuario/mi-familia
-
-# Permisos de directorios
-chmod -R 755 storage
-chmod -R 755 bootstrap/cache
-
-# Permisos de archivos
-chmod 644 .env
-```
-
-## Paso 7: Verificar Instalación
+## Paso 6: Verificar Instalación
 
 1. Visita `https://tu-dominio.com`
 2. Deberías ver la página de bienvenida
-3. Inicia sesión con el usuario admin
+3. Inicia sesión con tu usuario admin
 4. Ve a Administración y configura el sitio
+5. Verifica que NO exista `docroot/storage` (ver nota de privacidad)
+6. Verifica que no queden scripts sueltos en el docroot
+   (`fix.php`, `run-migration.php`, `seed.php`, `create-storage-link.php`,
+   `info.php`, etc.). Si existen, **elimínalos**.
 
 ## Solución de Problemas
 
@@ -155,12 +157,14 @@ chmod 644 .env
 - Revisa logs en `mi-familia/storage/logs/laravel.log`
 
 ### Página en blanco
-- Habilita `APP_DEBUG=true` temporalmente en `.env`
+- Habilita `APP_DEBUG=true` temporalmente en `.env` (y desactívalo al terminar)
 - Revisa el log de errores de PHP en cPanel
 
 ### Imágenes no cargan
-- Verifica que el symlink `storage` exista en public_html
-- Debe apuntar a `../mi-familia/storage/app/public`
+- Las imágenes se sirven por la ruta protegida `/storage/{path}`; verifica que
+  el archivo exista bajo `mi-familia/storage/app/public/` y que el usuario
+  tenga permiso para ver a la persona asociada
+- NO crees un symlink `storage` en el docroot: rompe el control de privacidad
 
 ### Error de base de datos
 - Verifica credenciales en `.env`
@@ -168,10 +172,10 @@ chmod 644 .env
 
 ## Actualización del Sitio
 
-Para futuras actualizaciones:
-1. Sube los nuevos archivos (sobrescribiendo)
-2. Ejecuta `run-migration.php` si hay cambios en BD
-3. Limpia caché visitando `fix.php`
+Usa siempre el procedimiento del paquete de actualización:
+`deploy-actualizacion/INSTRUCCIONES.md` (SQL por phpMyAdmin + zips de app y
+assets + limpieza de cachés borrando `bootstrap/cache/*.php` y
+`storage/framework/views/*.php`).
 
 ## Soporte
 

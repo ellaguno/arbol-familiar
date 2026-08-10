@@ -1,8 +1,8 @@
 {{-- Toast Notifications Component --}}
 <div x-data="toastNotifications()"
      x-init="init()"
-     class="fixed top-4 right-4 z-50 space-y-2"
-     style="max-width: 400px;">
+     class="fixed top-4 right-4 left-4 sm:left-auto z-[60] space-y-2"
+     style="max-width: min(400px, calc(100vw - 2rem));">
 
     {{-- Toast container --}}
     <template x-for="toast in toasts" :key="toast.id">

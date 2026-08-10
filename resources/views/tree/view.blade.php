@@ -47,14 +47,80 @@
             font-weight: bold;
             user-select: none;
         }
+
+        /* Altura del header global (h-10 + py-1 en movil, h-14 + py-1 en md+) */
+        :root { --mf-header-h: 48px; }
+        @media (min-width: 768px) { :root { --mf-header-h: 64px; } }
+
+        /* La vista del arbol ocupa exactamente el viewport visible (dvh respeta
+           las barras del navegador movil); el contenedor del arbol absorbe el
+           espacio restante sin restas magicas */
+        .tree-page {
+            display: flex;
+            flex-direction: column;
+            height: calc(100dvh - var(--mf-header-h));
+        }
+        @supports not (height: 100dvh) {
+            .tree-page { height: calc(100vh - var(--mf-header-h)); }
+        }
+        #tree-container {
+            flex: 1 1 auto;
+            min-height: 0;
+        }
+
+        /* Panel de detalle: bottom-sheet a pantalla completa en movil,
+           sidebar derecho en sm+ */
+        #info-panel {
+            position: fixed;
+            z-index: 40;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            top: auto;
+            width: 100%;
+            height: 80dvh;
+            border-top-left-radius: 1rem;
+            border-top-right-radius: 1rem;
+            overflow-y: auto;
+            overscroll-behavior: contain;
+            transition: transform 0.3s ease;
+        }
+        #info-panel.panel-closed { transform: translateY(105%); }
+        @media (min-width: 640px) {
+            #info-panel {
+                left: auto;
+                right: 0;
+                top: var(--mf-header-h);
+                bottom: 0;
+                width: 20rem;
+                height: auto;
+                border-radius: 0;
+            }
+            #info-panel.panel-closed { transform: translateX(105%); }
+        }
+        @supports not (height: 100dvh) {
+            #info-panel { height: 80vh; }
+            @media (min-width: 640px) { #info-panel { height: auto; } }
+        }
+
+        /* Fondo oscuro clicable detras del panel (solo movil) */
+        #panel-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.4);
+            z-index: 35;
+        }
+        @media (min-width: 640px) {
+            #panel-backdrop { display: none !important; }
+        }
     </style>
     @endpush
 
-    <div class="min-h-screen bg-theme">
+    <div class="tree-page bg-theme">
         <!-- Header -->
-        <div class="bg-theme-card border-b border-theme sticky top-0 z-30">
-            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
-                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <div class="bg-theme-card border-b border-theme">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 sm:py-3">
+                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 sm:gap-4">
                     <div class="flex items-center gap-4">
                         <a href="{{ route('tree.index') }}" class="text-theme-muted hover:text-theme-secondary">
                             <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -84,8 +150,8 @@
                     </div>
 
                     <div class="flex items-center gap-2">
-                        <div class="flex items-center gap-2 mr-4">
-                            <label class="text-sm text-theme-muted">{{ __('Generaciones') }}:</label>
+                        <div class="flex items-center gap-2 sm:mr-4">
+                            <label class="hidden sm:inline text-sm text-theme-muted">{{ __('Generaciones') }}:</label>
                             <select id="generations" class="form-input py-1 px-2 text-sm w-16">
                                 <option value="2">2</option>
                                 <option value="3" selected>3</option>
@@ -143,12 +209,15 @@
         </div>
 
         <!-- Tree Container -->
-        <div id="tree-container" class="w-full overflow-hidden" style="height: calc(100vh - 120px);">
+        <div id="tree-container" class="w-full overflow-hidden">
             <svg id="tree-svg" class="w-full h-full"></svg>
         </div>
 
-        <!-- Info Panel (sidebar) -->
-        <div id="info-panel" class="fixed right-0 top-20 w-80 bg-theme-card shadow-xl border-l border-theme transform translate-x-full transition-transform duration-300 z-40" style="height: calc(100vh - 80px); overflow-y: auto;">
+        <!-- Backdrop del panel (solo movil, cierra al tocar) -->
+        <div id="panel-backdrop" class="hidden"></div>
+
+        <!-- Info Panel: bottom-sheet en movil, sidebar en sm+ (ver CSS #info-panel) -->
+        <div id="info-panel" class="panel-closed bg-theme-card shadow-xl border-l border-theme">
             <div class="p-4 border-b border-theme flex justify-between items-center sticky top-0 bg-theme-card">
                 <h3 class="font-semibold text-theme">{{ __('Detalles') }}</h3>
                 <button id="close-panel" class="text-theme-muted hover:text-theme-secondary">
@@ -162,8 +231,8 @@
             </div>
         </div>
 
-        <!-- Legend -->
-        <div class="fixed bottom-4 left-4 bg-theme-card rounded-lg shadow-lg p-3 z-20 text-xs text-theme">
+        <!-- Legend (oculta en movil: tapa el arbol y choca con el panel) -->
+        <div class="hidden sm:block fixed bottom-4 left-4 bg-theme-card rounded-lg shadow-lg p-3 z-20 text-xs text-theme">
             <h4 class="font-semibold mb-2">{{ __('Leyenda') }}</h4>
             <div class="space-y-1">
                 <div class="flex items-center gap-2">
@@ -284,6 +353,13 @@
             document.getElementById('btn-zoom-out').addEventListener('click', () => zoomBy(0.7));
             document.getElementById('btn-reset').addEventListener('click', resetView);
             document.getElementById('close-panel').addEventListener('click', closePanel);
+            document.getElementById('panel-backdrop').addEventListener('click', closePanel);
+
+            // Cerrar el panel al hacer clic fuera de un nodo (debe registrarse
+            // aqui: svg no existe hasta initTree)
+            svg.on('click', () => {
+                closePanel();
+            });
         });
 
         function initTree() {
@@ -1398,7 +1474,7 @@
                                 + {{ __('Madre') }}
                                </a>`
                         }
-                        <a href="${addPersonUrl}?relation=spouse&related_to=${person.id}" class="py-2 px-3 text-xs text-center border border-bñie-500 text-blue-600 dark:text-blue-400 rounded hover:bg-blue-50 dark:hover:bg-blue-900/20">
+                        <a href="${addPersonUrl}?relation=spouse&related_to=${person.id}" class="py-2 px-3 text-xs text-center border border-blue-500 text-blue-600 dark:text-blue-400 rounded hover:bg-blue-50 dark:hover:bg-blue-900/20">
                             + {{ __('Conyuge') }}
                         </a>
                         <a href="${addPersonUrl}?relation=child&related_to=${person.id}" class="py-2 px-3 text-xs text-center border border-blue-500 text-blue-600 dark:text-blue-400 rounded hover:bg-blue-50 dark:hover:bg-blue-900/20">
@@ -1411,13 +1487,18 @@
                 </div>
             `;
 
-            panel.classList.remove('translate-x-full');
+            panel.classList.remove('panel-closed');
+            panel.scrollTop = 0;
+            document.getElementById('panel-backdrop').classList.remove('hidden');
         }
 
         function closePanel() {
-            document.getElementById('info-panel').classList.add('translate-x-full');
+            document.getElementById('info-panel').classList.add('panel-closed');
+            document.getElementById('panel-backdrop').classList.add('hidden');
             selectedPersonId = null;
-            g.selectAll('.tree-node').classed('node-selected', false);
+            if (g) {
+                g.selectAll('.tree-node').classed('node-selected', false);
+            }
         }
 
         function zoomBy(factor) {
@@ -1457,10 +1538,6 @@
                .attr('height', container.clientHeight);
         });
 
-        // Close panel when clicking outside
-        svg.on('click', () => {
-            closePanel();
-        });
 
         // Send invitation function
         function sendInvitation(personId) {

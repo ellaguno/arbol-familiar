@@ -79,7 +79,7 @@
                     <h2 class="text-lg font-semibold">{{ __('Apellidos por letra inicial') }}</h2>
                 </div>
                 <div class="card-body">
-                    <div class="grid grid-cols-6 gap-2">
+                    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
                         @foreach($surnamesByLetter as $letter => $count)
                             <div class="text-center p-2 bg-theme-secondary rounded">
                                 <div class="text-lg font-bold text-theme">{{ $letter }}</div>

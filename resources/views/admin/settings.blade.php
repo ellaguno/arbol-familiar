@@ -642,7 +642,7 @@ MAIL_FROM_NAME="${APP_NAME}"</pre>
 
                         <!-- Modal de diagnostico -->
                         <div id="diagnosticModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden items-center justify-center">
-                            <div class="bg-theme-card rounded-lg shadow-xl max-w-2xl w-full mx-4 max-h-[90vh] overflow-y-auto">
+                            <div class="bg-theme-card rounded-lg shadow-xl max-w-2xl w-full mx-4 max-h-[85dvh] overflow-y-auto">
                                 <div class="p-6">
                                     <div class="flex justify-between items-center mb-4">
                                         <h3 class="text-lg font-semibold text-theme">{{ __('Diagnostico de Correo') }}</h3>

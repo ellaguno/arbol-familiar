@@ -41,9 +41,16 @@
         <x-header />
 
         <!-- Contenido Principal -->
-        <main class="flex-1"
+        @if($siteBgImage ?? '')
+        <style>
+            @media (min-width: 768px) {
+                main.mf-bg-image { background-attachment: fixed !important; }
+            }
+        </style>
+        @endif
+        <main class="flex-1 {{ ($siteBgImage ?? '') ? 'mf-bg-image' : '' }}"
               @if($siteBgImage ?? '')
-              style="background-image: url('{{ asset($siteBgImage) }}'); background-size: cover; background-position: center; background-attachment: fixed;"
+              style="background-image: url('{{ asset($siteBgImage) }}'); background-size: cover; background-position: center; background-attachment: scroll;"
               @else
               style="background-color: var(--mf-bg);"
               @endif>

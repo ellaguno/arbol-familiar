@@ -304,7 +304,7 @@
                     {{-- Mensajes --}}
                     <div x-show="selectedUserId || selectedGroupId" x-ref="messagesContainer"
                          class="chat-scrollbar flex-1 overflow-y-auto py-4 pr-1 space-y-3"
-                         style="max-height: calc(100vh - 380px); min-height: 200px; scrollbar-width: thin; scrollbar-color: rgba(156,163,175,0.4) transparent;">
+                         style="max-height: calc(100dvh - 380px); min-height: 200px; scrollbar-width: thin; scrollbar-color: rgba(156,163,175,0.4) transparent;">
                         <div x-show="loadingMessages" class="text-center py-4">
                             <svg class="animate-spin h-5 w-5 mx-auto text-theme-secondary" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                                 <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
@@ -386,7 +386,7 @@
                                 </button>
                                 <div x-show="showEmojiPicker" x-cloak x-transition
                                      class="absolute bottom-full left-0 mb-2 bg-theme-card rounded-xl shadow-2xl border border-theme z-20"
-                                     style="width: 280px;">
+                                     style="width: 280px; max-width: calc(100vw - 2rem);">
                                     {{-- Tabs de categorias --}}
                                     <div class="flex border-b border-theme">
                                         <template x-for="(cat, idx) in emojiCategories" :key="cat.name">

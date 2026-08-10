@@ -37,7 +37,7 @@
 </head>
 <body class="font-sans antialiased min-h-screen" style="background-color: var(--mf-bg);">
     <div class="min-h-screen flex flex-col">
-        <x-header :hideLogo="$hideLogo" />
+        <x-header :hideLogo="$hideLogo" :hideNav="true" />
 
         <!-- Contenido Principal -->
         <main class="flex-1 flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8"

@@ -8,7 +8,7 @@
         </div>
 
         <!-- Estadisticas -->
-        <div class="grid grid-cols-3 gap-4 mb-8">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
             <div class="card">
                 <div class="card-body text-center">
                     <div class="text-2xl font-bold text-theme">{{ $stats['total_persons'] }}</div>

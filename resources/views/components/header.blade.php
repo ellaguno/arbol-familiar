@@ -1,18 +1,39 @@
-@props(['hideLogo' => false])
+@props(['hideLogo' => false, 'hideNav' => false])
 
 <!-- Header -->
 <header class="shadow-md sticky top-0 z-50" style="background-color: var(--mf-header-bg);" x-data="{ mobileMenuOpen: false }">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="flex justify-between items-center py-2">
+        <div class="flex justify-between items-center py-1">
             <!-- Logo -->
             @unless($hideLogo)
             <a href="{{ auth()->check() ? route('dashboard') : route('home') }}" class="flex items-center">
-                <img src="{{ asset('images/logo.png') }}" alt="Mi Familia" class="h-14 md:h-16 object-contain"
+                <img src="{{ asset('images/logo.png') }}" alt="Mi Familia" class="h-10 md:h-14 object-contain"
                      onerror="this.outerHTML='<span class=\'text-2xl font-bold text-[#3b82f6]\'>Mi Familia</span>'">
             </a>
             @else
             <div></div>
             @endunless
+
+            @if($hideNav)
+            <!-- Barra minima (paginas de auth): solo tema e idioma, una linea -->
+            <div class="flex items-center gap-1 text-xs">
+                <button @click="$dispatch('toggle-theme')"
+                        class="text-theme-muted hover:text-yellow-500 dark:hover:text-yellow-300 transition-colors p-1">
+                    <svg class="w-4 h-4 hidden dark:block" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/>
+                    </svg>
+                    <svg class="w-4 h-4 block dark:hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/>
+                    </svg>
+                </button>
+                <span class="text-theme-muted">|</span>
+                <nav class="flex items-center gap-1">
+                    <a href="?lang=es" class="{{ app()->getLocale() == 'es' ? 'text-red-600 font-semibold' : 'text-theme-muted hover:text-red-600' }}">ES</a>
+                    <span class="text-theme-muted">|</span>
+                    <a href="?lang=en" class="{{ app()->getLocale() == 'en' ? 'text-red-600 font-semibold' : 'text-theme-muted hover:text-red-600' }}">EN</a>
+                </nav>
+            </div>
+            @else
 
             <!-- Menús a la derecha (desktop) - SIEMPRE visible en lg+ -->
             <div class="desktop-menu">
@@ -128,9 +149,11 @@
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/>
                     </svg>
                 </button>
-                <!-- Hamburguesa -->
+                <!-- Hamburguesa (sin la clase .mobile-hamburger: esa clase es del
+                     contenedor; aqui duplicada forzaba display:block y partia el
+                     menu en dos lineas) -->
             <button @click="mobileMenuOpen = !mobileMenuOpen"
-                    class="mobile-hamburger p-2 rounded-md text-theme-secondary hover:text-[#3b82f6] hover:bg-theme-secondary focus:outline-none focus:ring-2 focus:ring-[#3b82f6]"
+                    class="p-2 rounded-md text-theme-secondary hover:text-[#3b82f6] hover:bg-theme-secondary focus:outline-none focus:ring-2 focus:ring-[#3b82f6]"
                     :aria-expanded="mobileMenuOpen">
                 <span class="sr-only">{{ __('Abrir menu') }}</span>
                 <!-- Icono hamburguesa -->
@@ -170,6 +193,7 @@
                 </a>
             </div>
             @endguest
+            @endif
         </div>
     </div>
 

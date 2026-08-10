@@ -99,6 +99,12 @@ class LoginController extends Controller
 
         $request->session()->regenerate();
 
+        // Si venia de aceptar una invitacion, retomarla tras el login
+        $pendingInvitation = $request->session()->pull('pending_invitation');
+        if ($pendingInvitation && $user->email_verified_at) {
+            return redirect()->route('invitation.show', $pendingInvitation);
+        }
+
         // Redirigir segun estado del usuario
         if (!$user->email_verified_at) {
             return redirect()->route('verification.notice');
