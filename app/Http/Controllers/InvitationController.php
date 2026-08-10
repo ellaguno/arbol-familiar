@@ -291,8 +291,18 @@ class InvitationController extends Controller
                 ->with('error', __('Esta invitacion es para otro correo electronico.'));
         }
 
-        // Verificar que el usuario no tiene otra persona vinculada
+        // Si el usuario ya tiene otra persona vinculada, intentar re-vincular
+        // via el servicio (solo procede si su persona actual es "dummy", sin
+        // lazos familiares; en ese caso la elimina y acepta la invitacion)
         if ($user->person_id && $user->person_id !== $invitation->person_id) {
+            $linked = app(\App\Services\InvitationLinkService::class)
+                ->linkPendingInvitation($user);
+
+            if ($linked && $linked->id === $invitation->person_id) {
+                return redirect()->route('persons.show', $linked)
+                    ->with('success', __('Has aceptado la invitacion. Ahora tienes control sobre tu perfil.'));
+            }
+
             return redirect()->route('invitation.show', $invitation->token)
                 ->with('error', __('Ya tienes otro perfil vinculado a tu cuenta.'));
         }
