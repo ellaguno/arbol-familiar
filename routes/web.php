@@ -425,6 +425,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('/tools/duplicates/delete', [ToolsController::class, 'deleteDuplicate'])->name('tools.duplicates.delete');
         Route::get('/tools/mark-deceased', [ToolsController::class, 'markDeceased'])->name('tools.mark-deceased');
         Route::post('/tools/mark-deceased', [ToolsController::class, 'applyMarkDeceased'])->name('tools.mark-deceased.apply');
+        Route::get('/tools/restore-media', [ToolsController::class, 'restoreMedia'])->name('tools.restore-media');
+        Route::post('/tools/restore-media', [ToolsController::class, 'applyRestoreMedia'])->name('tools.restore-media.apply');
 
         // Reportes
         Route::get('/reports', [ReportController::class, 'index'])->name('reports');

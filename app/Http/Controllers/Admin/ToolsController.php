@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\ActivityLog;
 use App\Models\Event;
 use App\Models\Family;
 use App\Models\FamilyChild;
@@ -15,12 +16,134 @@ use App\Models\SurnameVariant;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
 
 class ToolsController extends Controller
 {
+    /**
+     * Carpeta (dentro de storage/app) donde el admin deposita, via File
+     * Manager, los archivos de imagen a restaurar.
+     */
+    protected const RESTORE_MEDIA_DIR = 'restore-media';
+
     public function index()
     {
         return view('admin.tools.index');
+    }
+
+    /**
+     * Herramienta de restauracion de imagenes: repone los archivos fisicos
+     * perdidos de storage/app/public usando una carpeta con los archivos
+     * originales (p. ej. el contenido de un GEDZIP), casando por el nombre
+     * original guardado en media.file_name.
+     */
+    public function restoreMedia()
+    {
+        $sourceDir = storage_path('app/' . self::RESTORE_MEDIA_DIR);
+        $sourceFiles = $this->indexRestoreSources($sourceDir);
+
+        // Media cuyos archivos fisicos faltan
+        $missingMedia = Media::whereNotNull('file_path')
+            ->get()
+            ->filter(fn ($m) => !file_exists(storage_path('app/public/' . $m->file_path)));
+
+        $matchable = $missingMedia->filter(
+            fn ($m) => $m->file_name && isset($sourceFiles[mb_strtolower($m->file_name)])
+        );
+
+        // Fotos de perfil cuyo archivo falta y no corresponde a ningun media
+        // (subidas directas: no hay nombre original para casarlas)
+        $mediaPaths = Media::whereNotNull('file_path')->pluck('file_path')->all();
+        $orphanPhotos = Person::whereNotNull('photo_path')
+            ->get()
+            ->filter(fn ($p) => !file_exists(storage_path('app/public/' . $p->photo_path))
+                && !in_array($p->photo_path, $mediaPaths, true));
+
+        return view('admin.tools.restore-media', [
+            'sourceDirExists' => is_dir($sourceDir),
+            'sourceCount' => count($sourceFiles),
+            'missingCount' => $missingMedia->count(),
+            'matchableCount' => $matchable->count(),
+            'orphanPhotos' => $orphanPhotos,
+            'sourceDirLabel' => 'storage/app/' . self::RESTORE_MEDIA_DIR,
+        ]);
+    }
+
+    /**
+     * Ejecuta la restauracion: copia cada archivo casado a su file_path.
+     * Solo escribe archivos que faltan; nunca sobrescribe ni borra.
+     */
+    public function applyRestoreMedia(Request $request)
+    {
+        $sourceDir = storage_path('app/' . self::RESTORE_MEDIA_DIR);
+        $sourceFiles = $this->indexRestoreSources($sourceDir);
+
+        if (empty($sourceFiles)) {
+            return back()->with('error', __('No hay archivos en :dir. Sube ahi el contenido de tu respaldo (via Administrador de Archivos) y vuelve a intentar.', [
+                'dir' => 'storage/app/' . self::RESTORE_MEDIA_DIR,
+            ]));
+        }
+
+        $restored = 0;
+        $alreadyPresent = 0;
+        $notFound = [];
+
+        foreach (Media::whereNotNull('file_path')->get() as $media) {
+            $destAbs = storage_path('app/public/' . $media->file_path);
+
+            if (file_exists($destAbs)) {
+                $alreadyPresent++;
+                continue;
+            }
+
+            $key = $media->file_name ? mb_strtolower($media->file_name) : null;
+            if (!$key || !isset($sourceFiles[$key])) {
+                $notFound[] = $media->file_name ?: ('media #' . $media->id);
+                continue;
+            }
+
+            File::ensureDirectoryExists(dirname($destAbs));
+            File::copy($sourceFiles[$key], $destAbs);
+            $restored++;
+        }
+
+        ActivityLog::log('media_restore', auth()->user(), null, [
+            'restored' => $restored,
+            'already_present' => $alreadyPresent,
+            'not_found' => count($notFound),
+        ]);
+
+        $msg = __(':restored archivos restaurados. :present ya existian. :missing sin coincidencia en la carpeta.', [
+            'restored' => $restored,
+            'present' => $alreadyPresent,
+            'missing' => count($notFound),
+        ]);
+
+        return back()
+            ->with('success', $msg)
+            ->with('restore_not_found', array_slice($notFound, 0, 50));
+    }
+
+    /**
+     * Indexa recursivamente los archivos de la carpeta de restauracion por
+     * nombre base en minusculas.
+     *
+     * @return array<string,string> nombre-original-lower => ruta absoluta
+     */
+    protected function indexRestoreSources(string $sourceDir): array
+    {
+        if (!is_dir($sourceDir)) {
+            return [];
+        }
+
+        $index = [];
+        foreach (File::allFiles($sourceDir) as $file) {
+            // El primer hallazgo gana; nombres duplicados en subcarpetas
+            // distintas se ignoran (mismo nombre = misma foto en la practica)
+            $index[mb_strtolower($file->getFilename())] ??= $file->getPathname();
+        }
+
+        return $index;
     }
 
     public function fixSurnames()
